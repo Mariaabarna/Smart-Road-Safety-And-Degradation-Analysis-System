@@ -1,0 +1,243 @@
+{% extends 'base.html' %}
+
+{% block header_title %}Module / AI Decision Support Panel{% endblock %}
+
+{% block content %}
+<a href="/dashboard" class="back-btn">← Back to Dashboard</a>
+
+<div class="panel-wrap" style="max-width: 900px; margin: 0 auto;">
+    <div class="predict-card glass-card" style="border-top: 5px solid var(--accent-cyan);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+            <div>
+                <h2 class="section-title" style="margin-bottom: 6px; font-size: 1.6rem; color: var(--accent-cyan);">📡
+                    AI Decision Support Panel</h2>
+                <p style="color: var(--text-muted); font-size: 0.9rem;">Live multi-factor analysis & safety
+                    recommendations based on current prediction.</p>
+            </div>
+            <div id="dss-risk-badge"
+                style="padding: 12px 24px; border-radius: 30px; font-weight: 800; font-size: 0.95rem; letter-spacing: 0.08em; text-transform: uppercase; background:rgba(255,255,255,0.05); color:var(--text-secondary); border:1px solid var(--border);">
+                NO ACTIVE PREDICTION
+            </div>
+        </div>
+
+        <div id="no-data-msg"
+            style="background: rgba(15, 23, 42, 0.6); padding: 24px; border-radius: 16px; margin-bottom: 30px; border: 1px dashed var(--border);">
+            <h3 style="margin-bottom: 16px; font-size: 1.1rem; color: var(--text-primary);">⚡ Run Live DSS Analysis</h3>
+            <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 20px;">
+                Enter parameters below to instantly generate risk scores & AI recommendations.
+            </p>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Weather Condition</label>
+                    <select id="inp-weather">
+                        <option value="Clear">Clear</option>
+                        <option value="Foggy">Foggy</option>
+                        <option value="Rainy">Rainy</option>
+                        <option value="Stormy">Stormy</option>
+                        <option value="Hazy">Hazy</option>
+                        <option value="Cloudy">Cloudy</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Road Condition</label>
+                    <select id="inp-road">
+                        <option value="Dry">Dry</option>
+                        <option value="Wet">Wet</option>
+                        <option value="Damaged">Damaged</option>
+                        <option value="Under Construction">Under Construction</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Lighting Condition</label>
+                    <select id="inp-lighting">
+                        <option value="Daylight">Daylight</option>
+                        <option value="Dark">Dark</option>
+                        <option value="Dusk">Dusk</option>
+                        <option value="Dawn">Dawn</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Speed (km/h)</label>
+                    <input type="number" id="inp-speed" value="60" min="10" max="200">
+                </div>
+                <div class="form-group">
+                    <label>Traffic Density / Vehicles</label>
+                    <input type="number" id="inp-vehicles" value="2" min="1" max="10">
+                </div>
+                <div class="form-group" style="display: flex; align-items: flex-end;">
+                    <button class="predict-btn" id="btn-predict-dss" type="button" onclick="runDSSPrediction()"
+                        style="margin-top: auto; height: 38px; padding: 0 16px; font-size: 0.85rem;">
+                        🔮 Analyze Risk
+                    </button>
+                </div>
+                <div class="form-group">
+                    <label>Road Type / Location</label>
+                    <select id="inp-roadtype"
+                        style="background: var(--bg-primary); border: 1px solid var(--border); color: var(--text-primary); padding: 10px 12px; border-radius: 10px; font-family: inherit; font-size: .85rem;">
+                        <option value="Urban Road">Urban Road</option>
+                        <option value="National Highway">National Highway</option>
+                        <option value="State Highway">State Highway</option>
+                        <option value="Village Road">Village Road</option>
+                    </select>
+                </div>
+                <!-- Hidden Defaults -->
+                <input type="hidden" id="inp-age" value="30">
+                <input type="hidden" id="inp-alcohol" value="No">
+            </div>
+        </div>
+
+        <div id="dss-content" style="display: none;">
+            <div class="stats-grid"
+                style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); padding: 0; margin-bottom: 30px; gap: 24px;">
+                <div class="stat-card glass-card" style="padding: 24px;">
+                    <div class="stat-label">Predicted Severity</div>
+                    <div id="dss-severity" style="font-size: 1.6rem; font-weight: 900; margin-top: 8px;">—</div>
+                </div>
+                <div class="stat-card glass-card" style="padding: 24px;">
+                    <div class="stat-label">Condition Context</div>
+                    <div id="dss-road" style="font-size: 1.6rem; font-weight: 900; margin-top: 8px;">—</div>
+                </div>
+                <div class="stat-card glass-card" style="padding: 24px;">
+                    <div class="stat-label">Risk Level (Score)</div>
+                    <div style="display: flex; align-items: baseline; gap: 8px; margin-top: 8px;">
+                        <span id="dss-score" style="font-size: 2.2rem; font-weight: 950;">0</span>
+                        <span style="color: var(--text-muted); font-size: 0.9rem; font-weight: 600;">/ 100</span>
+                    </div>
+                </div>
+            </div>
+
+            <div
+                style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border); padding: 30px; border-radius: 20px; border-left: 6px solid var(--accent-cyan);">
+                <h3
+                    style="font-size: 1.2rem; color: var(--text-primary); margin-bottom: 20px; display: flex; align-items: center; gap: 12px; font-weight: 700;">
+                    🛡️ AI-Powered Safety Recommendations
+                </h3>
+                <ul id="dss-recommendations" style="list-style: none; margin: 0; padding: 0;">
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        // Abstract the loading logic into a function so it can be called again after a live prediction
+        function loadFromStorage() {
+            const payloadStr = localStorage.getItem('last_prediction_payload');
+            const resultStr = localStorage.getItem('last_prediction_result');
+
+            if (payloadStr && resultStr) {
+                try {
+                    const payload = JSON.parse(payloadStr);
+                    const data = JSON.parse(resultStr);
+
+                    if (!data.error) {
+                        document.getElementById('no-data-msg').style.display = 'none';
+                        document.getElementById('dss-content').style.display = 'block';
+
+                        const sevColors = { Minor: '#10b981', Serious: '#f59e0b', Fatal: '#ef4444' };
+                        const sev = data.prediction || data.severity;
+
+                        if (data.risk_score !== undefined) {
+                            const badge = document.getElementById('dss-risk-badge');
+                            badge.textContent = data.risk_level;
+                            badge.style.backgroundColor = data.risk_color + '22';
+                            badge.style.color = data.risk_color;
+                            badge.style.border = `1px solid ${data.risk_color}44`;
+
+                            const scoreEl = document.getElementById('dss-score');
+                            scoreEl.textContent = data.risk_score;
+                            scoreEl.style.color = data.risk_color;
+                        }
+
+                        document.getElementById('dss-severity').textContent = sev;
+                        document.getElementById('dss-severity').style.color = sevColors[sev] || 'var(--text-primary)';
+
+                        document.getElementById('dss-road').textContent = payload.weather + " / " + payload.road_condition;
+
+                        const recList = document.getElementById('dss-recommendations');
+                        recList.innerHTML = '';
+                        const recommendations = data.safety_recommendations || data.recommendations || ["Maintain standard protocol."];
+
+                        recommendations.forEach(rec => {
+                            const li = document.createElement('li');
+                            li.style.color = 'var(--text-primary)';
+                            li.style.marginBottom = '14px';
+                            li.style.fontSize = '1.05rem';
+                            li.style.display = 'flex';
+                            li.style.alignItems = 'start';
+                            li.style.gap = '14px';
+                            li.style.padding = '12px 18px';
+                            li.style.background = 'rgba(255,255,255,0.05)';
+                            li.style.borderRadius = '12px';
+                            li.innerHTML = `<span style="color:${data.risk_color || 'var(--accent-cyan)'}; font-size: 1.5rem; line-height: 0.8;">•</span> <span>${rec}</span>`;
+                            recList.appendChild(li);
+                        });
+                    }
+                } catch (e) {
+                    console.error("Error parsing DSS data from storage", e);
+                }
+            }
+        }
+
+        // Attempt to load from localStorage on init
+        loadFromStorage();
+
+        // The new live prediction wrapper function attached to the button
+        window.runDSSPrediction = function () {
+            const btn = document.getElementById('btn-predict-dss');
+            btn.disabled = true;
+            btn.textContent = '⏳ Analyzing...';
+
+            const payload = {
+                weather: document.getElementById('inp-weather').value,
+                road_condition: document.getElementById('inp-road').value,
+                lighting: document.getElementById('inp-lighting').value,
+                road_type: document.getElementById('inp-roadtype').value,
+                speed_limit: parseInt(document.getElementById('inp-speed').value),
+                num_vehicles: parseInt(document.getElementById('inp-vehicles').value),
+                driver_age: parseInt(document.getElementById('inp-age').value),
+                alcohol: document.getElementById('inp-alcohol').value
+            };
+
+            // Cache for page refreshes
+            localStorage.setItem('last_prediction_payload', JSON.stringify(payload));
+
+            fetch('/predict', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+                .then(r => r.json())
+                .then(data => {
+                    btn.disabled = false;
+                    btn.textContent = '🔮 Analyze Risk';
+
+                    if (data.error) {
+                        alert('Analysis Error: ' + data.error);
+                        return;
+                    }
+
+                    // Cache result and refresh UI
+                    localStorage.setItem('last_prediction_result', JSON.stringify(data));
+
+                    // Reload the view with new data
+                    loadFromStorage();
+
+                    // Show a simple toast/flash effect on the card
+                    const contentDiv = document.getElementById('dss-content');
+                    contentDiv.style.opacity = '0.5';
+                    setTimeout(() => { contentDiv.style.opacity = '1'; }, 150);
+                })
+                .catch(err => {
+                    btn.disabled = false;
+                    btn.textContent = '🔮 Analyze Risk';
+                    console.error(err);
+                    alert('Analysis failed. Check console.');
+                });
+        };
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+
+{% block header_title %}Module / Tamil Nadu Risk Zone Map{% endblock %}
+
+{% block extra_css %}
+<style>
+    .map-section {
+        background: var(--bg-card);
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+        padding: 24px;
+    }
+
+    .map-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .layer-toggles {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+
+    .layer-btn {
+        border: 1px solid var(--border);
+        background: var(--bg-primary);
+        color: var(--text-secondary);
+        padding: 8px 16px;
+        border-radius: 10px;
+        font-size: .85rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: .3s;
+        font-family: inherit;
+    }
+
+    .layer-btn.active {
+        background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+        color: #fff;
+        border-color: transparent;
+        box-shadow: 0 4px 12px rgba(59, 130, 246, .3);
+    }
+
+    .layer-btn:hover:not(.active) {
+        background: var(--bg-card-hover);
+        color: var(--text-primary);
+    }
+
+    .map-wrapper {
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow);
+    }
+
+    #map {
+        height: 600px;
+        width: 100%;
+        background: #070b14;
+        z-index: 1;
+    }
+
+    .leaflet-popup-content-wrapper {
+        background: var(--bg-card) !important;
+        color: var(--text-primary) !important;
+        border-radius: 12px !important;
+        box-shadow: 0 8px 30px rgba(0, 0, 0, .6) !important;
+        border: 1px solid var(--border) !important;
+    }
+
+    .leaflet-popup-tip {
+        background: var(--bg-card) !important;
+    }
+
+    .leaflet-popup-content {
+        font-family: 'Inter', sans-serif !important;
+        font-size: .82rem !important;
+        line-height: 1.6 !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<a href="/dashboard" class="back-btn">← Back to Dashboard</a>
+
+<div class="map-section">
+    <div class="map-toolbar">
+        <h2 class="section-title" style="margin:0;">🗺️ Tamil Nadu Risk Zone Map</h2>
+        <div class="layer-toggles">
+            <button class="layer-btn active" data-layer="high" onclick="toggleRisk('high', this)">🔴 High Risk</button>
+            <button class="layer-btn active" data-layer="medium" onclick="toggleRisk('medium', this)">🟡 Medium
+                Risk</button>
+            <button class="layer-btn active" data-layer="low" onclick="toggleRisk('low', this)">🟢 Low Risk</button>
+        </div>
+    </div>
+    <div class="map-wrapper">
+        <div id="map"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const map = L.map('map', { zoomControl: true }).setView([11.1271, 78.6569], 7);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap contributors, &copy; CARTO',
+        maxZoom: 19
+    }).addTo(map);
+
+    const riskLayers = {
+        high: L.layerGroup().addTo(map),
+        medium: L.layerGroup().addTo(map),
+        low: L.layerGroup().addTo(map)
+    };
+
+    function toggleRisk(level, btn) {
+        btn.classList.toggle('active');
+        if (map.hasLayer(riskLayers[level])) {
+            map.removeLayer(riskLayers[level]);
+        } else {
+            map.addLayer(riskLayers[level]);
+        }
+    }
+
+    const legend = L.control({ position: 'bottomright' });
+    legend.onAdd = function () {
+        const div = L.DomUtil.create('div', 'map-legend');
+        div.innerHTML = `
+            <div style="background:rgba(26,31,53,.94); border:1px solid rgba(255,255,255,.1); border-radius:12px; padding:14px 18px; font-family:Inter,sans-serif; font-size:.78rem; color:#f1f5f9; min-width:160px; backdrop-filter:blur(12px); box-shadow: 0 8px 30px rgba(0,0,0,.4);">
+                <div style="font-weight:800;margin-bottom:10px;font-size:.85rem;">⚡ Risk Classification</div>
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:7px;">
+                    <span style="width:16px;height:16px;border-radius:50%;background:#ef4444;display:inline-block;box-shadow:0 0 8px rgba(239,68,68,.5);"></span>
+                    <span>High Risk Zone</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:7px;">
+                    <span style="width:16px;height:16px;border-radius:50%;background:#f59e0b;display:inline-block;box-shadow:0 0 8px rgba(245,158,11,.5);"></span>
+                    <span>Medium Risk Zone</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <span style="width:16px;height:16px;border-radius:50%;background:#10b981;display:inline-block;box-shadow:0 0 8px rgba(16,185,129,.5);"></span>
+                    <span>Low Risk Zone</span>
+                </div>
+            </div>`;
+        return div;
+    };
+    legend.addTo(map);
+
+    fetch('/api/risk-zones')
+        .then(r => r.json())
+        .then(data => {
+            data.features.forEach(f => {
+                const p = f.properties, c = f.geometry.coordinates;
+                const riskColors = { 'High Risk': '#ef4444', 'Medium Risk': '#f59e0b', 'Low Risk': '#10b981' };
+                const layerKey = p.risk_level === 'High Risk' ? 'high' : p.risk_level === 'Medium Risk' ? 'medium' : 'low';
+
+                const glow = L.circle([c[1], c[0]], { color: 'transparent', fillColor: riskColors[p.risk_level], fillOpacity: 0.12, radius: 12000 });
+                const marker = L.circle([c[1], c[0]], { color: riskColors[p.risk_level], fillColor: riskColors[p.risk_level], fillOpacity: 0.35, weight: 2, radius: 8000 });
+
+                marker.bindPopup(`
+                    <div style="padding:4px;">
+                        <h3 style="margin:0 0 6px;font-size:1rem;color:${riskColors[p.risk_level]}">⚠️ ${p.risk_level.toUpperCase()}</h3>
+                        <div style="margin-bottom:4px;"><b>District:</b> ${p.district || 'N/A'}</div>
+                        <div style="margin-bottom:4px;"><b>Area:</b> ${p.area}</div>
+                        <div style="margin-bottom:4px;"><b>Accident Count:</b> ${p.count}</div>
+                    </div>
+                `);
+
+                riskLayers[layerKey].addLayer(glow);
+                riskLayers[layerKey].addLayer(marker);
+            });
+        }).catch(err => console.error("Risk zone load error:", err));
+
+    // Fix map rendering when initialized in unmounted or hidden elements quickly
+    setTimeout(() => { map.invalidateSize(); }, 200);
+</script>
+{% endblock %}

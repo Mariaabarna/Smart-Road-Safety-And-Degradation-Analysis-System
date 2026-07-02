@@ -1,0 +1,191 @@
+{% extends 'base.html' %}
+
+{% block header_title %}Module / Road Condition Prediction{% endblock %}
+
+{% block extra_css %}
+<style>
+    .result-severity {
+        font-size: 1.6rem;
+        font-weight: 800;
+        margin-bottom: 8px;
+    }
+
+    .result-confidence {
+        color: var(--text-secondary);
+        font-size: .85rem;
+        margin-bottom: 10px;
+    }
+
+    .panel-wrap {
+        max-width: 800px;
+        margin: 0 auto;
+    }
+
+    .result-solution {
+        margin-top: 15px;
+        padding: 15px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.05);
+        border-left: 4px solid var(--accent-blue);
+        font-size: 0.95rem;
+        color: var(--text-primary);
+        text-align: left;
+        line-height: 1.5;
+        display: none;
+    }
+
+    .result-solution.show {
+        display: block;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<a href="/dashboard" class="back-btn">← Back to Dashboard</a>
+
+<div class="panel-wrap">
+    <div class="predict-card glass-card">
+        <h2 class="section-title">🛣️ Road Condition Prediction</h2>
+        <p style="color:var(--text-muted); font-size:.82rem; margin-bottom:24px;">
+            The system predicts the road condition using machine learning techniques based on input features such as weather conditions, visibility, temperature, humidity, and traffic-related factors.<br><br>
+            After predicting the road condition, the system provides a direct solution for road safety and maintenance.<br><br>
+            The output of the system includes:<br>
+            - Predicted Road Condition<br>
+            - Solution
+        </p>
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Weather</label>
+                <select id="road-weather">
+                    <option value="Clear">Clear</option>
+                    <option value="Rainy">Rainy</option>
+                    <option value="Foggy">Foggy</option>
+                    <option value="Stormy">Stormy</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Lighting</label>
+                <select id="road-lighting">
+                    <option value="Daylight">Daylight</option>
+                    <option value="Dark">Dark</option>
+                    <option value="Dusk">Dusk</option>
+                    <option value="Dawn">Dawn</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Location/District</label>
+                <select id="road-location">
+                    <option value="Curve">Curve</option>
+                    <option value="Bridge">Bridge</option>
+                    <option value="Intersection">Intersection</option>
+                    <option value="Straight Road">Straight Road</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Time of Day</label>
+                <select id="road-time">
+                    <option value="Daylight">Morning/Afternoon</option>
+                    <option value="Dark">Night</option>
+                    <option value="Dusk">Evening</option>
+                    <option value="Dawn">Early Morning</option>
+                </select>
+            </div>
+        </div>
+        <button class="predict-btn" style="background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));"
+            id="btn-predict-road" type="button" onclick="runRoadPrediction()">
+            🏗️ Predict Road Condition
+        </button>
+
+        <div class="prediction-result" id="road-prediction-result">
+            <div class="result-severity" id="road-res-condition">—</div>
+            <div class="result-confidence" id="road-res-confidence"></div>
+            <div class="result-solution" id="road-res-solution"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function runRoadPrediction() {
+        const btn = document.getElementById('btn-predict-road');
+        const resultDiv = document.getElementById('road-prediction-result');
+        btn.disabled = true;
+        btn.textContent = '⏳ Analyzing...';
+
+        const payload = {
+            weather: document.getElementById('road-weather').value,
+            lighting: document.getElementById('road-lighting').value,
+            location: document.getElementById('road-location').value,
+            time: document.getElementById('road-time').value
+        };
+
+        fetch('/predict-road', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        })
+            .then(r => r.json())
+            .then(data => {
+                btn.disabled = false;
+                btn.textContent = '🏗️ Predict Road Condition';
+
+                if (data.error) {
+                    resultDiv.className = 'prediction-result show';
+                    document.getElementById('road-res-condition').textContent = '⚠️ ' + data.error;
+                    document.getElementById('road-res-confidence').textContent = '';
+                    document.getElementById('road-res-solution').classList.remove('show');
+                    return;
+                }
+
+                resultDiv.className = 'prediction-result show';
+                const cond = data.prediction;
+
+                // Map the legacy outputs to requested outputs (Good, Moderate, Poor)
+                let displayCond = cond;
+                let finalColor = 'var(--text-primary)';
+                let recommendation = "";
+                let borderColor = '#3b82f6';
+
+                if (["Dry", "Clear", "Good"].includes(cond)) {
+                    displayCond = "Good";
+                    finalColor = '#10b981';
+                    borderColor = '#10b981';
+                    recommendation = "No immediate repair is required. Continue regular road maintenance.";
+                }
+                else if (["Wet", "Moderate", "Average"].includes(cond)) {
+                    displayCond = "Moderate";
+                    finalColor = '#f59e0b';
+                    borderColor = '#f59e0b';
+                    recommendation = "Perform partial maintenance and improve the road surface condition.";
+                }
+                else if (["Damaged", "Poor", "Under Construction"].includes(cond)) {
+                    displayCond = "Poor";
+                    finalColor = '#ef4444';
+                    borderColor = '#ef4444';
+                    recommendation = "Immediate repair is required. Fix potholes, resurface the road, and improve safety measures.";
+                }
+                else {
+                    displayCond = "Poor";
+                    finalColor = '#ef4444';
+                    borderColor = '#ef4444';
+                    recommendation = "Immediate repair is required. Fix potholes, resurface the road, and improve safety measures.";
+                }
+
+                document.getElementById('road-res-condition').textContent = '🛠️ ' + displayCond + ' Condition';
+                document.getElementById('road-res-condition').style.color = finalColor;
+                document.getElementById('road-res-confidence').textContent = `Confidence Score: ${data.confidence}%`;
+
+                const solutionDiv = document.getElementById('road-res-solution');
+                solutionDiv.innerHTML = '<strong>💡 Solution:</strong><br/>' + recommendation;
+                solutionDiv.style.borderLeftColor = borderColor;
+                solutionDiv.classList.add('show');
+            })
+            .catch(err => {
+                btn.disabled = false;
+                btn.textContent = '🏗️ Predict Road Condition';
+                console.error(err);
+            });
+    }
+</script>
+{% endblock %}

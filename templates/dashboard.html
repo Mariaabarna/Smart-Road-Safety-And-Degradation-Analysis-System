@@ -1,0 +1,352 @@
+{% extends 'base.html' %}
+
+{% block header_title %}Overview & Quick Access{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Stats Bar */
+    .stats-bar {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 20px;
+        padding: 20px 0;
+        margin-bottom: 10px;
+    }
+
+    .stats-item {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        padding: 15px 20px;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--border);
+    }
+
+    .stats-item i {
+        font-size: 1.4rem;
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.05);
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 16px;
+        margin-bottom: 30px;
+    }
+
+    .stat-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 20px;
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        transition: all .3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .stat-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        opacity: 0;
+        transition: opacity .3s;
+    }
+
+    .stat-card:hover {
+        background: var(--bg-card-hover);
+        transform: translateY(-3px);
+    }
+
+    .stat-card:hover::before {
+        opacity: 1;
+    }
+
+    .stat-card.red-top::before {
+        background: linear-gradient(90deg, var(--accent-red), #f97316);
+    }
+
+    .stat-card.blue-top::before {
+        background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan));
+    }
+
+    .stat-card.green-top::before {
+        background: linear-gradient(90deg, var(--accent-green), #34d399);
+    }
+
+    .stat-card.amber-top::before {
+        background: linear-gradient(90deg, var(--accent-amber), #fbbf24);
+    }
+
+    .stat-card.purple-top::before {
+        background: linear-gradient(90deg, var(--accent-purple), #a78bfa);
+    }
+
+    .stat-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        flex-shrink: 0;
+    }
+
+    .stat-icon.blue {
+        background: rgba(59, 130, 246, .15);
+    }
+
+    .stat-icon.red {
+        background: rgba(239, 68, 68, .15);
+    }
+
+    .stat-icon.amber {
+        background: rgba(245, 158, 11, .15);
+    }
+
+    .stat-icon.green {
+        background: rgba(16, 185, 129, .15);
+    }
+
+    .stat-icon.purple {
+        background: rgba(139, 92, 246, .15);
+    }
+
+    .stat-icon.cyan {
+        background: rgba(6, 182, 212, .15);
+    }
+
+    .stat-label {
+        font-size: .78rem;
+        color: var(--text-secondary);
+        margin-bottom: 4px;
+    }
+
+    .stat-value {
+        font-size: 1.8rem;
+        font-weight: 800;
+        letter-spacing: -.03em;
+    }
+
+    /* Module Grid */
+    .module-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 24px;
+        padding-top: 24px;
+    }
+
+    .card-btn {
+        background: var(--bg-card);
+        border: 1px solid var(--glass-border);
+        border-radius: var(--radius);
+        padding: 30px 24px;
+        cursor: pointer;
+        transition: all 0.3s;
+        text-align: left;
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        text-decoration: none;
+    }
+
+    .card-btn:hover {
+        transform: translateY(-5px);
+        background: var(--bg-card-hover);
+        border-color: var(--accent-blue);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    .card-icon {
+        font-size: 2.2rem;
+        width: 60px;
+        height: 60px;
+        background: rgba(255, 255, 255, 0.05);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 14px;
+    }
+
+    .card-title {
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin-bottom: 6px;
+    }
+
+    .card-desc {
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+        line-height: 1.5;
+    }
+
+    @media (max-width: 1100px) {
+        .stats-bar {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Professional Stats Bar (Top) -->
+<section class="stats-bar">
+    <div class="stats-item">
+        <i>🎯</i>
+        <div>
+            <div class="stat-label" style="margin-bottom:0">Model Accuracy</div>
+            <div class="stat-value" style="font-size: 1.2rem; color: var(--accent-green);">83.67%</div>
+        </div>
+    </div>
+    <div class="stats-item">
+        <i>⚡</i>
+        <div>
+            <div class="stat-label" style="margin-bottom:0">AI Model</div>
+            <div class="stat-value" style="font-size: 1.2rem;">Random Forest</div>
+        </div>
+    </div>
+    <div class="stats-item">
+        <i>📁</i>
+        <div>
+            <div class="stat-label" style="margin-bottom:0">Dataset Source</div>
+            <div class="stat-value" style="font-size: 1.0rem;">Accident_prediction.csv</div>
+        </div>
+    </div>
+    <div class="stats-item">
+        <i>🛡️</i>
+        <div>
+            <div class="stat-label" style="margin-bottom:0">DSS Engine</div>
+            <div class="stat-value" style="font-size: 1.2rem; color: var(--accent-cyan);">Active</div>
+        </div>
+    </div>
+</section>
+
+<!-- Stats Grid -->
+<section class="stats-grid">
+    <div class="stat-card blue-top">
+        <div class="stat-icon blue">📊</div>
+        <div>
+            <div class="stat-label">Total Accidents</div>
+            <div class="stat-value">{{ stats.total_accidents }}</div>
+        </div>
+    </div>
+    <div class="stat-card red-top">
+        <div class="stat-icon red">💀</div>
+        <div>
+            <div class="stat-label">Fatal Accidents</div>
+            <div class="stat-value">{{ stats.fatal_count }}</div>
+        </div>
+    </div>
+    <div class="stat-card amber-top">
+        <div class="stat-icon amber">⚠️</div>
+        <div>
+            <div class="stat-label">Serious Accidents</div>
+            <div class="stat-value">{{ stats.serious_count }}</div>
+        </div>
+    </div>
+    <div class="stat-card green-top">
+        <div class="stat-icon green">🩹</div>
+        <div>
+            <div class="stat-label">Minor Accidents</div>
+            <div class="stat-value">{{ stats.minor_count }}</div>
+        </div>
+    </div>
+    <div class="stat-card red-top">
+        <div class="stat-icon red">🔴</div>
+        <div>
+            <div class="stat-label">High Risk Zones</div>
+            <div class="stat-value">{{ stats.high_risk_zones }}</div>
+        </div>
+    </div>
+    <div class="stat-card amber-top">
+        <div class="stat-icon amber">🟡</div>
+        <div>
+            <div class="stat-label">Medium Risk Zones</div>
+            <div class="stat-value">{{ stats.medium_risk_zones }}</div>
+        </div>
+    </div>
+    <div class="stat-card green-top">
+        <div class="stat-icon green">🟢</div>
+        <div>
+            <div class="stat-label">Low Risk Zones</div>
+            <div class="stat-value">{{ stats.low_risk_zones }}</div>
+        </div>
+    </div>
+    <div class="stat-card purple-top">
+        <div class="stat-icon purple">🗄️</div>
+        <div>
+            <div class="stat-label">Datasets Loaded</div>
+            <div class="stat-value">{{ stats.datasets_loaded }}</div>
+        </div>
+    </div>
+</section>
+
+<h2 class="section-title">⚡ Analytical Modules</h2>
+<div class="module-grid">
+    <a href="/module/map" class="card-btn">
+        <div class="card-icon">🗺️</div>
+        <div>
+            <div class="card-title">Tamil Nadu Risk Zone Map</div>
+            <div class="card-desc">Interactive Leaflet maps visualizing ML-classified accident hotspots based on your
+                criteria.</div>
+        </div>
+    </a>
+    <a href="/module/predict-severity" class="card-btn">
+        <div class="card-icon">🔮</div>
+        <div>
+            <div class="card-title">Accident Severity Prediction</div>
+            <div class="card-desc">Input environmental factors to get AI-powered severity forecasts
+                (Minor/Serious/Fatal).</div>
+        </div>
+    </a>
+    <a href="/module/dss" class="card-btn">
+        <div class="card-icon">📡</div>
+        <div>
+            <div class="card-title">AI Decision Support Panel</div>
+            <div class="card-desc">Actionable safety recommendations based on active risk profiles of predicted areas.
+            </div>
+        </div>
+    </a>
+    <a href="/module/predict-road" class="card-btn">
+        <div class="card-icon">🏗️</div>
+        <div>
+            <div class="card-title">Road Condition Degradation</div>
+            <div class="card-desc">Predict potential surface conditions and track wear and tear to prevent hazards.
+            </div>
+        </div>
+    </a>
+    <a href="/module/performance" class="card-btn">
+        <div class="card-icon">🎯</div>
+        <div>
+            <div class="card-title">AI Model Performance</div>
+            <div class="card-desc">Real-time stats covering accuracy, precision, matrices and underlying RF ML metrics.
+            </div>
+        </div>
+    </a>
+    <a href="/module/analysis" class="card-btn">
+        <div class="card-icon">📊</div>
+        <div>
+            <div class="card-title">Trend Analytics & Charts</div>
+            <div class="card-desc">Charts demonstrating accident correlations against weather and lighting conditions.
+            </div>
+        </div>
+    </a>
+</div>
+{% endblock %}
